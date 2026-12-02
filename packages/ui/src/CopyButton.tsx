@@ -8,6 +8,8 @@ export interface CopyButtonProps {
   value: string;
   /** Label shown before copying. Defaults to "Copy". */
   label?: string;
+  /** Accessible name before copying, for pages with many copy buttons that would otherwise all read "Copy". Optional. */
+  ariaLabel?: string;
   size?: ButtonSize;
   disabled?: boolean;
 }
@@ -16,7 +18,7 @@ export interface CopyButtonProps {
  * Copies `value` to the clipboard and briefly shows a "Copied" state —
  * no toast library, just local component state.
  */
-export function CopyButton({ value, label = 'Copy', size = 'sm', disabled = false }: CopyButtonProps) {
+export function CopyButton({ value, label = 'Copy', ariaLabel, size = 'sm', disabled = false }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -50,6 +52,7 @@ export function CopyButton({ value, label = 'Copy', size = 'sm', disabled = fals
       type="button"
       variant="secondary"
       size={size}
+      aria-label={ariaLabel ? (copied ? 'Copied' : ariaLabel) : undefined}
       onClick={() => void handleCopy()}
       disabled={disabled || !value}
     >

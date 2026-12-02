@@ -231,19 +231,34 @@ export interface KeywordDensityEntry {
   percentage: number;
 }
 
+export interface WordFrequencyOptions {
+  /** How many of the most frequent words to return. Default 10. */
+  topN?: number;
+  /** Skip common function words ("the", "is", ...). Default true. */
+  excludeStopWords?: boolean;
+  /** Count "Word" and "word" separately. Default false (counted together, lowercased). */
+  caseSensitive?: boolean;
+}
+
 /**
- * Top `topN` most frequent content words (stop words excluded), each with
- * its raw count and percentage share of all counted (non-stop-word) tokens
- * — not a percentage of the full word count, which would make every result
- * look artificially small.
+ * The shared frequency-counting core: tokenizes, optionally drops stop
+ * words, counts, and returns the `topN` most frequent entries, each with its
+ * raw count and its percentage share of all counted tokens — not of the full
+ * word count, which would make every result look artificially small.
+ * Stop-word matching is always case-insensitive, even when counting is
+ * case-sensitive, so "The" is still filtered when "the" would be.
  */
-export function getKeywordDensity(text: string, topN = 10): KeywordDensityEntry[] {
-  const tokens = text.toLowerCase().match(/[a-z0-9']+/g);
+export function getWordFrequencies(text: string, options: WordFrequencyOptions = {}): KeywordDensityEntry[] {
+  const { topN = 10, excludeStopWords = true, caseSensitive = false } = options;
+
+  const tokens = (caseSensitive ? text : text.toLowerCase()).match(/[A-Za-z0-9']+/g);
   if (!tokens) {
     return [];
   }
 
-  const filtered = tokens.filter((token) => token.length > 1 && !STOP_WORDS.has(token));
+  const filtered = tokens.filter(
+    (token) => token.length > 1 && !(excludeStopWords && STOP_WORDS.has(token.toLowerCase()))
+  );
   const totalCount = filtered.length;
   if (totalCount === 0) {
     return [];
@@ -262,4 +277,9 @@ export function getKeywordDensity(text: string, topN = 10): KeywordDensityEntry[
       count,
       percentage: (count / totalCount) * 100,
     }));
+}
+
+/** Top `topN` most frequent content words (stop words excluded, case-insensitive) — the Word Counter's keyword-density view. */
+export function getKeywordDensity(text: string, topN = 10): KeywordDensityEntry[] {
+  return getWordFrequencies(text, { topN });
 }
